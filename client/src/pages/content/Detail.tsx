@@ -1,20 +1,55 @@
 import React, { useEffect, useState } from 'react';
 import { 
   Card, Descriptions, Tag, Button, Space, Typography, 
-  Row, Col, Image, List, Avatar, Divider, Modal, Input, message
+  Row, Col, Image, List, Avatar, Divider, Modal, Input, message,
+  Form, InputNumber, Statistic
 } from 'antd';
 import { 
   ArrowLeftOutlined, CheckOutlined, CloseOutlined,
-  FileTextOutlined, BankOutlined, UserOutlined
+  FileTextOutlined, BankOutlined, UserOutlined, EditOutlined
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useUserStore } from '../../store/userStore';
 import { contentApi } from '../../api/content';
 import { cooperationApi } from '../../api/cooperation';
 import dayjs from 'dayjs';
-import type { ContentRecord, Cooperation } from '../../types';
+import type { ContentRecord, Cooperation, PaymentInfo } from '../../types';
 
 const { Title, Text } = Typography;
+
+const normalizeUrls = (value: string[] | string | undefined | null): string[] => {
+  if (Array.isArray(value)) {
+    return value.filter((item) => typeof item === 'string' && item.trim() !== '');
+  }
+  if (typeof value === 'string' && value.trim() !== '') {
+    return [value];
+  }
+  return [];
+};
+
+const normalizePaymentInfo = (value: any): PaymentInfo => {
+  if (value && typeof value === 'object') {
+    return {
+      bankName: value.bankName || '',
+      bankAccount: value.bankAccount || '',
+      accountName: value.accountName || '',
+    };
+  }
+  return {
+    bankName: '',
+    bankAccount: '',
+    accountName: '',
+  };
+};
+
+const formatBankAccount = (account: string): string => {
+  if (!account) return '';
+  return account.replace(/\s/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
+};
+
+const isValidHttpUrl = (url: string): boolean => {
+  return /^https?:\/\//i.test(url);
+};
 
 const ContentDetailPage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,6 +58,8 @@ const ContentDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<ContentRecord | null>(null);
   const [cooperation, setCooperation] = useState<Cooperation | null>(null);
+  const [statsModalVisible, setStatsModalVisible] = useState(false);
+  const [statsForm] = Form.useForm<{ playCount: number; impressions: number }>();
 
   useEffect(() => {
     if (id) {
@@ -87,6 +124,36 @@ const ContentDetailPage: React.FC = () => {
     });
   };
 
+  const handleOpenStatsModal = () => {
+    statsForm.setFieldsValue({
+      playCount: detail?.playCount || 0,
+      impressions: detail?.impressions || 0,
+    });
+    setStatsModalVisible(true);
+  };
+
+  const handleUpdateStats = async () => {
+    try {
+      const values = await statsForm.validateFields();
+      await contentApi.updateStats(id!, values);
+      message.success('统计数据更新成功');
+      setStatsModalVisible(false);
+      fetchDetail();
+    } catch (e: any) {
+      if (e?.errorFields) {
+        return;
+      }
+      message.error('更新失败');
+    }
+  };
+
+  const canEditStats = (): boolean => {
+    if (!user || !detail) return false;
+    if (user.role === 'marketing' || user.role === 'supervisor') return true;
+    if (detail.createdBy === user.id) return true;
+    return false;
+  };
+
   const statusMap: Record<string, { text: string; color: string }> = {
     pending: { text: '待验收', color: 'warning' },
     approved: { text: '已通过', color: 'success' },
@@ -103,6 +170,11 @@ const ContentDetailPage: React.FC = () => {
   if (!detail) {
     return <div style={{ padding: 24 }}>加载中...</div>;
   }
+
+  const screenshotUrls = normalizeUrls(detail.screenshotUrls);
+  const quoteUrls = normalizeUrls(detail.quoteUrls);
+  const paymentInfo = normalizePaymentInfo(detail.paymentInfo);
+  const hasPaymentInfo = !!(paymentInfo.bankName || paymentInfo.bankAccount || paymentInfo.accountName);
 
   return (
     <div className="page-container">
@@ -166,10 +238,10 @@ const ContentDetailPage: React.FC = () => {
           </Card>
 
           <Card bordered={false} title="合作截图" className="mb-16">
-            {detail.screenshotUrls && detail.screenshotUrls.length > 0 ? (
+            {screenshotUrls.length > 0 ? (
               <Image.PreviewGroup>
                 <Row gutter={[12, 12]}>
-                  {detail.screenshotUrls.map((url, index) => (
+                  {screenshotUrls.map((url, index) => (
                     <Col span={8} key={index}>
                       <Image
                         width="100%"
@@ -190,14 +262,20 @@ const ContentDetailPage: React.FC = () => {
           </Card>
 
           <Card bordered={false} title="报价单">
-            {detail.quoteUrls && detail.quoteUrls.length > 0 ? (
+            {quoteUrls.length > 0 ? (
               <List
-                dataSource={detail.quoteUrls}
+                dataSource={quoteUrls}
                 renderItem={(item, index) => (
                   <List.Item>
                     <List.Item.Meta
                       avatar={<FileTextOutlined style={{ fontSize: 24, color: '#1890ff' }} />}
-                      title={<a href={item} target="_blank">报价单 {index + 1}</a>}
+                      title={
+                        isValidHttpUrl(item) ? (
+                          <a href={item} target="_blank" rel="noopener noreferrer">报价单 {index + 1}</a>
+                        ) : (
+                          <span>报价单 {index + 1}</span>
+                        )
+                      }
                       description={item}
                     />
                   </List.Item>
@@ -234,27 +312,74 @@ const ContentDetailPage: React.FC = () => {
             </Card>
           )}
 
+          <Card 
+            bordered={false} 
+            title="数据统计" 
+            className="mb-16"
+            extra={
+              canEditStats() && (
+                <Button 
+                  type="text" 
+                  size="small" 
+                  icon={<EditOutlined />} 
+                  onClick={handleOpenStatsModal}
+                >
+                  编辑
+                </Button>
+              )
+            }
+          >
+            <Row gutter={16}>
+              <Col span={12}>
+                <Statistic 
+                  title="播放量" 
+                  value={detail.playCount || 0} 
+                  valueStyle={{ color: '#1890ff' }}
+                />
+              </Col>
+              <Col span={12}>
+                <Statistic 
+                  title="曝光量" 
+                  value={detail.impressions || 0} 
+                  valueStyle={{ color: '#52c41a' }}
+                />
+              </Col>
+            </Row>
+          </Card>
+
           <Card bordered={false} title="达人收款信息">
-            {detail.paymentInfo ? (
+            {hasPaymentInfo ? (
               <div>
                 <div style={{ marginBottom: 12 }}>
                   <Text type="secondary" style={{ fontSize: 12 }}>开户银行</Text>
                   <div style={{ fontSize: 15, fontWeight: 500 }}>
                     <BankOutlined style={{ marginRight: 8, color: '#1890ff' }} />
-                    {detail.paymentInfo.bankName}
+                    {paymentInfo.bankName || '-'}
                   </div>
                 </div>
                 <div style={{ marginBottom: 12 }}>
                   <Text type="secondary" style={{ fontSize: 12 }}>银行账号</Text>
-                  <div style={{ fontSize: 15, fontWeight: 500, fontFamily: 'monospace' }}>
-                    {detail.paymentInfo.bankAccount}
-                  </div>
+                  {paymentInfo.bankAccount ? (
+                    <div 
+                      style={{ fontSize: 15, fontWeight: 500, fontFamily: 'monospace', letterSpacing: '1px' }}
+                      title={paymentInfo.bankAccount}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(paymentInfo.bankAccount);
+                        message.success('卡号已复制');
+                      }}
+                    >
+                      {formatBankAccount(paymentInfo.bankAccount)}
+                      <Text type="secondary" style={{ fontSize: 11, marginLeft: 8, fontWeight: 'normal' }}>点击复制</Text>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 15, fontWeight: 500 }}>-</div>
+                  )}
                 </div>
                 <div>
                   <Text type="secondary" style={{ fontSize: 12 }}>开户人</Text>
                   <div style={{ fontSize: 15, fontWeight: 500 }}>
                     <UserOutlined style={{ marginRight: 8, color: '#1890ff' }} />
-                    {detail.paymentInfo.accountName}
+                    {paymentInfo.accountName || '-'}
                   </div>
                 </div>
               </div>
@@ -267,6 +392,39 @@ const ContentDetailPage: React.FC = () => {
           </Card>
         </Col>
       </Row>
+
+      <Modal
+        title="编辑数据统计"
+        open={statsModalVisible}
+        onOk={handleUpdateStats}
+        onCancel={() => setStatsModalVisible(false)}
+        destroyOnClose
+      >
+        <Form form={statsForm} layout="vertical">
+          <Form.Item
+            name="playCount"
+            label="播放量"
+            rules={[{ required: true, message: '请输入播放量' }]}
+          >
+            <InputNumber 
+              min={0} 
+              style={{ width: '100%' }} 
+              placeholder="请输入播放量" 
+            />
+          </Form.Item>
+          <Form.Item
+            name="impressions"
+            label="曝光量"
+            rules={[{ required: true, message: '请输入曝光量' }]}
+          >
+            <InputNumber 
+              min={0} 
+              style={{ width: '100%' }} 
+              placeholder="请输入曝光量" 
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };

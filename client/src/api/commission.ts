@@ -60,8 +60,18 @@ export const commissionApi = {
   reject: (id: string, data: { userId: string; remark: string; step: string }) => {
     return request.post<any, CommissionApproval>(`/commissions/${id}/reject`, data);
   },
-  
-  pay: (id: string, data: { paymentVoucher?: string }) => {
+
+  pay: (id: string, data: { paymentVoucher?: string; paymentRemark?: string; paidAmount?: number }) => {
     return request.post<any, CommissionApproval>(`/commissions/${id}/pay`, data);
+  },
+
+  getViralPreview: (cooperationId: string) => {
+    return request.post<any, {
+      triggered: boolean;
+      reward: number;
+      reason: string;
+      threshold: number;
+      actual: number;
+    }>('/commissions/viral-preview', { cooperationId });
   },
 };

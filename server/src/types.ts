@@ -96,6 +96,8 @@ export interface ContentRecord {
     bankAccount: string;
     accountName: string;
   };
+  playCount?: number;
+  impressions?: number;
   status: ContentStatus;
   reviewerUserId?: string;
   reviewRemark?: string;
@@ -144,11 +146,17 @@ export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 export interface CommissionApproval {
   id: string;
   cooperationId: string;
+  influencerNickname?: string;
+  businessUserName?: string;
+  mainProject?: string;
+  expectedStore?: string;
   totalAmount: number;
   baseFee: number;
   visitReward: number;
   commission: number;
   viralReward: number;
+  viralRewardTriggered?: boolean;
+  viralRewardReason?: string;
   deduction: number;
   finalAmount: number;
   currentStep: ApprovalStep;
@@ -168,6 +176,8 @@ export interface CommissionApproval {
   paymentStatus: 'unpaid' | 'processing' | 'paid' | 'failed';
   paymentTime?: string;
   paymentVoucher?: string;
+  paymentRemark?: string;
+  paidAmount?: number;
   isAbnormal: boolean;
   abnormalReason?: string;
   createdAt: string;

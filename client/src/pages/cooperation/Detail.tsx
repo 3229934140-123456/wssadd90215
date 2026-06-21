@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { 
   Card, Descriptions, Tag, Button, Space, Timeline, Typography, 
   Divider, Row, Col, Statistic, Modal, Form, Input, message, Tabs, 
-  Table, List, Avatar, Select
+  Table, List, Avatar, Select, Alert
 } from 'antd';
 import { 
   ArrowLeftOutlined, CheckOutlined, CloseOutlined, 
@@ -419,6 +419,56 @@ const CooperationDetailPage: React.FC = () => {
                   <Tag color="red" style={{ marginTop: 8 }}>
                     异常：{detail.commission.abnormalReason}
                   </Tag>
+                )}
+                {detail.commission.viralRewardReason && (
+                  <div style={{ marginTop: 8 }}>
+                    <Tag color="purple">
+                      {detail.commission.viralRewardTriggered ? '已触发' : '未触发'}
+                    </Tag>
+                    <Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>
+                      爆单奖励：{detail.commission.viralRewardReason}
+                    </Text>
+                  </div>
+                )}
+                {detail.commission.overallStatus === 'rejected' && (
+                  <Alert
+                    message="佣金审批未通过"
+                    type="error"
+                    showIcon
+                    style={{ marginTop: 12 }}
+                  />
+                )}
+                {detail.commission.paymentStatus === 'processing' && (
+                  <Alert
+                    message="已审批，付款中"
+                    type="info"
+                    showIcon
+                    style={{ marginTop: 12 }}
+                  />
+                )}
+                {detail.commission.paymentStatus === 'paid' && (
+                  <Alert
+                    message="付款完成"
+                    type="success"
+                    showIcon
+                    style={{ marginTop: 12 }}
+                    description={
+                      <div style={{ fontSize: 12, lineHeight: 1.8 }}>
+                        {detail.commission.paymentTime && (
+                          <div>付款时间：{dayjs(detail.commission.paymentTime).format('YYYY-MM-DD HH:mm')}</div>
+                        )}
+                        {detail.commission.paidAmount !== undefined && (
+                          <div>实付金额：¥{detail.commission.paidAmount.toLocaleString()}</div>
+                        )}
+                        {detail.commission.paymentVoucher && (
+                          <div>凭证：<a href={detail.commission.paymentVoucher} target="_blank" rel="noopener noreferrer">查看凭证</a></div>
+                        )}
+                        {detail.commission.paymentRemark && (
+                          <div>备注：{detail.commission.paymentRemark}</div>
+                        )}
+                      </div>
+                    }
+                  />
                 )}
                 <Button 
                   type="link" 

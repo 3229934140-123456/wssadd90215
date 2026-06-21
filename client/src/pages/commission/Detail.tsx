@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { 
   Card, Descriptions, Tag, Button, Space, Typography, 
-  Row, Col, Steps, Divider, List, Avatar, Alert, Modal, Form, Input, message
+  Row, Col, Steps, Divider, List, Avatar, Alert, Modal, Form, Input, InputNumber, Tooltip, message
 } from 'antd';
 import { 
   ArrowLeftOutlined, CheckOutlined, CloseOutlined,
@@ -25,6 +25,8 @@ const CommissionDetailPage: React.FC = () => {
   const [cooperation, setCooperation] = useState<Cooperation | null>(null);
   const [rejectModalVisible, setRejectModalVisible] = useState(false);
   const [rejectForm] = Form.useForm();
+  const [payModalVisible, setPayModalVisible] = useState(false);
+  const [payForm] = Form.useForm();
 
   useEffect(() => {
     if (id) {
@@ -86,20 +88,30 @@ const CommissionDetailPage: React.FC = () => {
     }
   };
 
-  const handlePay = async () => {
-    Modal.confirm({
-      title: '确认付款',
-      content: '确认已完成付款吗？',
-      onOk: async () => {
-        try {
-          await commissionApi.pay(detail!.id, {});
-          message.success('已标记为已支付');
-          fetchDetail();
-        } catch (e) {
-          message.error('操作失败');
-        }
-      },
+  const handlePay = () => {
+    payForm.setFieldsValue({
+      paidAmount: detail?.finalAmount,
+      paymentVoucher: '',
+      paymentRemark: '',
     });
+    setPayModalVisible(true);
+  };
+
+  const handleSubmitPay = async () => {
+    try {
+      const values = await payForm.validateFields();
+      await commissionApi.pay(detail!.id, {
+        paymentVoucher: values.paymentVoucher,
+        paymentRemark: values.paymentRemark,
+        paidAmount: values.paidAmount,
+      });
+      message.success('已标记为已支付');
+      setPayModalVisible(false);
+      fetchDetail();
+    } catch (e: any) {
+      if (e.errorFields) return;
+      message.error('操作失败');
+    }
   };
 
   const canApprove = () => {
@@ -227,10 +239,26 @@ const CommissionDetailPage: React.FC = () => {
               </Col>
               <Col span={6}>
                 <div style={{ textAlign: 'center', padding: '20px 0', background: '#f5f5f5', borderRadius: 8 }}>
-                  <div style={{ fontSize: 13, color: '#999', marginBottom: 8 }}>爆单奖励</div>
+                  <div style={{ fontSize: 13, color: '#999', marginBottom: 8 }}>
+                    爆单奖励
+                    {detail.viralRewardTriggered ? (
+                      <Tooltip title={detail.viralRewardReason || '已达成爆单条件'}>
+                        <Tag color="green" icon={<CheckOutlined />} style={{ marginLeft: 4 }}>已触发</Tag>
+                      </Tooltip>
+                    ) : (
+                      <Tooltip title={detail.viralRewardReason || '未达成爆单条件'}>
+                        <Tag style={{ marginLeft: 4 }}>未触发</Tag>
+                      </Tooltip>
+                    )}
+                  </div>
                   <div style={{ fontSize: 22, fontWeight: 600, color: '#722ed1' }}>
                     ¥{detail.viralReward.toLocaleString()}
                   </div>
+                  {detail.viralRewardReason && (
+                    <div style={{ fontSize: 12, color: '#999', marginTop: 6, padding: '0 8px' }}>
+                      {detail.viralRewardReason}
+                    </div>
+                  )}
                 </div>
               </Col>
             </Row>
@@ -255,6 +283,52 @@ const CommissionDetailPage: React.FC = () => {
               </Descriptions.Item>
             </Descriptions>
           </Card>
+
+          {detail.paymentStatus === 'paid' && (
+            <Card 
+              bordered={false} 
+              className="mb-16"
+              style={{ 
+                background: '#f6ffed', 
+                border: '1px solid #b7eb8f',
+              }}
+              title={
+                <Space>
+                  <Tag color="success" icon={<CheckOutlined />} style={{ fontSize: 14, padding: '2px 10px' }}>
+                    付款完成
+                  </Tag>
+                  <span style={{ color: '#52c41a', fontSize: 16, fontWeight: 600 }}>已付款</span>
+                </Space>
+              }
+            >
+              <Descriptions column={2} size="small" labelStyle={{ color: '#389e0d' }}>
+                <Descriptions.Item label="付款时间">
+                  {detail.paymentTime ? dayjs(detail.paymentTime).format('YYYY-MM-DD HH:mm') : '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="实付金额">
+                  <span style={{ fontWeight: 600, color: '#f5222d', fontSize: 15 }}>
+                    ¥{(detail.paidAmount ?? detail.finalAmount).toLocaleString()}
+                  </span>
+                </Descriptions.Item>
+                <Descriptions.Item label="付款凭证">
+                  {detail.paymentVoucher ? (
+                    detail.paymentVoucher.startsWith('http') ? (
+                      <a href={detail.paymentVoucher} target="_blank" rel="noopener noreferrer">
+                        查看凭证
+                      </a>
+                    ) : (
+                      <span>{detail.paymentVoucher}</span>
+                    )
+                  ) : (
+                    <span style={{ color: '#999' }}>无</span>
+                  )}
+                </Descriptions.Item>
+                <Descriptions.Item label="付款备注">
+                  {detail.paymentRemark || <span style={{ color: '#999' }}>无</span>}
+                </Descriptions.Item>
+              </Descriptions>
+            </Card>
+          )}
 
           <Card bordered={false} title="审批流程">
             <Steps
@@ -348,6 +422,47 @@ const CommissionDetailPage: React.FC = () => {
             rules={[{ required: true, message: '请输入拒绝原因' }]}
           >
             <Input.TextArea rows={4} placeholder="请输入拒绝原因" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="财务确认付款"
+        open={payModalVisible}
+        onOk={handleSubmitPay}
+        onCancel={() => setPayModalVisible(false)}
+        okText="确认付款"
+        okButtonProps={{ type: 'primary' }}
+        cancelText="取消"
+        width={500}
+        destroyOnClose
+      >
+        <Form form={payForm} layout="vertical">
+          <Form.Item
+            label="实付金额"
+            name="paidAmount"
+            rules={[{ required: true, message: '请输入实付金额' }]}
+          >
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0}
+              precision={2}
+              step={100}
+              prefix="¥"
+              placeholder="请输入实付金额"
+            />
+          </Form.Item>
+          <Form.Item
+            label="付款凭证"
+            name="paymentVoucher"
+          >
+            <Input placeholder="截图URL或流水号文本（可选）" allowClear />
+          </Form.Item>
+          <Form.Item
+            label="付款备注"
+            name="paymentRemark"
+          >
+            <Input.TextArea rows={3} placeholder="付款备注（可选）" allowClear />
           </Form.Item>
         </Form>
       </Modal>

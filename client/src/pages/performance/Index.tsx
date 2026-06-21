@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { 
   Card, Row, Col, Table, Button, Space, Tag, Input, Select, 
-  Typography, DatePicker, Modal, Form, message, Statistic
+  Typography, DatePicker, Modal, Form, message, Statistic, Tooltip
 } from 'antd';
 import { 
   SearchOutlined, EditOutlined, CalendarOutlined,
-  TeamOutlined, ShoppingOutlined, DollarOutlined, ReloadOutlined
+  TeamOutlined, ShoppingOutlined, DollarOutlined, ReloadOutlined, InfoCircleOutlined
 } from '@ant-design/icons';
 import { useUserStore } from '../../store/userStore';
 import { performanceApi } from '../../api/performance';
@@ -118,6 +118,15 @@ const PerformancePage: React.FC = () => {
     } catch (e: any) {
       if (e.errorFields) return;
       message.error('操作失败');
+    }
+  };
+
+  const handleGenerateDailyDiff = async () => {
+    try {
+      const res = await performanceApi.generateDailyDiff();
+      message.success(`已生成 ${res.sentCount} 条业绩变化提醒`);
+    } catch (e) {
+      message.error('生成失败');
     }
   };
 
@@ -254,9 +263,17 @@ const PerformancePage: React.FC = () => {
     <div className="page-container">
       <div className="page-header flex justify-between items-center">
         <Title level={4} style={{ margin: 0 }}>业绩追踪</Title>
-        <Button icon={<ReloadOutlined />} onClick={fetchDaily}>
-          刷新数据
-        </Button>
+        <Space>
+          <Button type="primary" onClick={handleGenerateDailyDiff}>
+            生成今日变化提醒
+          </Button>
+          <Tooltip title="按合作对比前一天，给商务和主管发送变化消息，可在消息中心点击跳回对应合作">
+            <InfoCircleOutlined style={{ color: '#999', cursor: 'help' }} />
+          </Tooltip>
+          <Button icon={<ReloadOutlined />} onClick={fetchDaily}>
+            刷新数据
+          </Button>
+        </Space>
       </div>
 
       <Card bordered={false} className="mb-16">

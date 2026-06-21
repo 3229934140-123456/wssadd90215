@@ -351,7 +351,9 @@
       "status": "approved",
       "createdBy": "262e724b-61e6-4b41-b3a1-f153307d224d",
       "createdAt": "2026-06-21T22:48:44.546Z",
-      "updatedAt": "2026-06-21T22:48:44.546Z"
+      "updatedAt": "2026-06-21T23:27:45.337Z",
+      "playCount": 600000,
+      "impressions": 200000
     },
     {
       "id": "3b54a1c3-719b-46e8-9c2d-23fcc90c2054",
@@ -757,6 +759,54 @@
       "isRead": true,
       "createdAt": "2026-06-21T22:48:44.556Z",
       "updatedAt": "2026-06-21T22:48:44.556Z"
+    },
+    {
+      "id": "5e693bbf-ce94-44ba-9915-b6025af45c4a",
+      "type": "daily_performance",
+      "title": "2026-06-22业绩变化：小美酱",
+      "content": "【2026-06-22】小美酱 - 热玛吉：预约-6，到院-2，成交-1，退款无变化",
+      "userId": "262e724b-61e6-4b41-b3a1-f153307d224d",
+      "relatedId": "84e202bb-02e0-4d07-963f-a30a5892c93e",
+      "relatedType": "cooperation",
+      "isRead": false,
+      "createdAt": "2026-06-21T23:26:58.926Z",
+      "updatedAt": "2026-06-21T23:26:58.926Z"
+    },
+    {
+      "id": "94ad362e-e18c-4cb9-a4a8-3168ac127e9b",
+      "type": "daily_performance",
+      "title": "2026-06-22业绩变化：小美酱",
+      "content": "【2026-06-22】小美酱 - 热玛吉：预约-6，到院-2，成交-1，退款无变化",
+      "userId": "cd7722e4-3b81-426d-aa98-c25cd4492139",
+      "relatedId": "84e202bb-02e0-4d07-963f-a30a5892c93e",
+      "relatedType": "cooperation",
+      "isRead": false,
+      "createdAt": "2026-06-21T23:26:58.927Z",
+      "updatedAt": "2026-06-21T23:26:58.927Z"
+    },
+    {
+      "id": "4f5cce0d-54f6-47d6-a65e-901d40ddce11",
+      "type": "daily_performance",
+      "title": "2026-06-22业绩变化：变美日记",
+      "content": "【2026-06-22】变美日记 - 光子嫩肤：预约-2，到院无变化，成交无变化，退款无变化",
+      "userId": "262e724b-61e6-4b41-b3a1-f153307d224d",
+      "relatedId": "da5e70ef-4b27-4099-9445-16125a09d6c5",
+      "relatedType": "cooperation",
+      "isRead": false,
+      "createdAt": "2026-06-21T23:26:58.927Z",
+      "updatedAt": "2026-06-21T23:26:58.927Z"
+    },
+    {
+      "id": "e7fe3ad4-9e0c-43a5-8042-b1bc6c9c1b07",
+      "type": "daily_performance",
+      "title": "2026-06-22业绩变化：变美日记",
+      "content": "【2026-06-22】变美日记 - 光子嫩肤：预约-2，到院无变化，成交无变化，退款无变化",
+      "userId": "cd7722e4-3b81-426d-aa98-c25cd4492139",
+      "relatedId": "da5e70ef-4b27-4099-9445-16125a09d6c5",
+      "relatedType": "cooperation",
+      "isRead": false,
+      "createdAt": "2026-06-21T23:26:58.928Z",
+      "updatedAt": "2026-06-21T23:26:58.928Z"
     }
   ],
   "influencerScores": [

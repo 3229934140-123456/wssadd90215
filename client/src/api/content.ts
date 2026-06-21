@@ -47,4 +47,8 @@ export const contentApi = {
   deleteContent: (id: string) => {
     return request.delete<any, { success: boolean }>(`/contents/${id}`);
   },
+
+  updateStats: (id: string, data: { playCount?: number; impressions?: number }) => {
+    return request.post<any, ContentRecord>(`/contents/${id}/stats`, data);
+  },
 };

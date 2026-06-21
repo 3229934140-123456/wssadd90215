@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { 
   Card, Table, Button, Space, Tag, Input, Select, Typography, 
-  Modal, Form, message, Steps, Alert
+  Modal, Form, InputNumber, message, Steps, Alert
 } from 'antd';
 import { 
   SearchOutlined, EyeOutlined, CheckOutlined, CloseOutlined,
@@ -31,6 +31,8 @@ const CommissionListPage: React.FC = () => {
   const [rejectModalVisible, setRejectModalVisible] = useState(false);
   const [currentApproval, setCurrentApproval] = useState<CommissionApproval | null>(null);
   const [rejectForm] = Form.useForm();
+  const [payModalVisible, setPayModalVisible] = useState(false);
+  const [payForm] = Form.useForm();
 
   useEffect(() => {
     fetchList();
@@ -97,12 +99,29 @@ const CommissionListPage: React.FC = () => {
     }
   };
 
-  const handlePay = async (record: CommissionApproval) => {
+  const handlePay = (record: CommissionApproval) => {
+    setCurrentApproval(record);
+    payForm.setFieldsValue({
+      paidAmount: record.finalAmount,
+      paymentVoucher: '',
+      paymentRemark: '',
+    });
+    setPayModalVisible(true);
+  };
+
+  const handleSubmitPay = async () => {
     try {
-      await commissionApi.pay(record.id, {});
+      const values = await payForm.validateFields();
+      await commissionApi.pay(currentApproval!.id, {
+        paymentVoucher: values.paymentVoucher,
+        paymentRemark: values.paymentRemark,
+        paidAmount: values.paidAmount,
+      });
       message.success('已标记为已支付');
+      setPayModalVisible(false);
       fetchList();
-    } catch (e) {
+    } catch (e: any) {
+      if (e.errorFields) return;
       message.error('操作失败');
     }
   };
@@ -167,6 +186,9 @@ const CommissionListPage: React.FC = () => {
           <div>基础费：¥{record.baseFee.toLocaleString()}</div>
           <div>到院奖：¥{record.visitReward.toLocaleString()}</div>
           <div>佣金：¥{record.commission.toLocaleString()}</div>
+          {record.viralReward > 0 && (
+            <div style={{ color: '#722ed1' }}>爆单奖：¥{record.viralReward.toLocaleString()}</div>
+          )}
         </div>
       ),
     },
@@ -373,6 +395,47 @@ const CommissionListPage: React.FC = () => {
             rules={[{ required: true, message: '请输入拒绝原因' }]}
           >
             <Input.TextArea rows={4} placeholder="请输入拒绝原因" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="财务确认付款"
+        open={payModalVisible}
+        onOk={handleSubmitPay}
+        onCancel={() => setPayModalVisible(false)}
+        okText="确认付款"
+        okButtonProps={{ type: 'primary' }}
+        cancelText="取消"
+        width={500}
+        destroyOnClose
+      >
+        <Form form={payForm} layout="vertical">
+          <Form.Item
+            label="实付金额"
+            name="paidAmount"
+            rules={[{ required: true, message: '请输入实付金额' }]}
+          >
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0}
+              precision={2}
+              step={100}
+              prefix="¥"
+              placeholder="请输入实付金额"
+            />
+          </Form.Item>
+          <Form.Item
+            label="付款凭证"
+            name="paymentVoucher"
+          >
+            <Input placeholder="截图URL或流水号文本（可选）" allowClear />
+          </Form.Item>
+          <Form.Item
+            label="付款备注"
+            name="paymentRemark"
+          >
+            <Input.TextArea rows={3} placeholder="付款备注（可选）" allowClear />
           </Form.Item>
         </Form>
       </Modal>

@@ -84,7 +84,7 @@ const NotificationPage: React.FC = () => {
     if (item.relatedId && item.relatedType === 'cooperation') {
       navigate(`/cooperations/${item.relatedId}`);
     } else if (item.relatedId && item.relatedType === 'commission') {
-      navigate('/commissions');
+      navigate(`/commissions/${item.relatedId}`);
     } else if (item.relatedId && item.relatedType === 'content') {
       navigate(`/contents/${item.relatedId}`);
     }

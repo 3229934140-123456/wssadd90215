@@ -70,4 +70,14 @@ export const performanceApi = {
       params: { cooperationId, days },
     });
   },
+
+  generateDailyDiff: (date?: string) => {
+    return request.post<any, {
+      date: string;
+      prevDate: string;
+      affectedCooperations: number;
+      sentCount: number;
+      sentIds: string[];
+    }>('/performance/daily/generate-diff', { date });
+  },
 };
