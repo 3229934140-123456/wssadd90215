@@ -1,0 +1,20 @@
+{
+  "name": "aesthetic-influencer-platform",
+  "private": true,
+  "version": "1.0.0",
+  "description": "医美达人商务协作平台 - 企业微信应用",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build": "cd server && npm run build && cd ../client && npm run build",
+    "start": "cd server && npm start"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
